@@ -41,6 +41,20 @@ def my_plans(request):
         'plans': plans,
     })
 
+@login_required
+@user_passes_test(is_creator, login_url='/dashboard/member/')
+def plan_detail(request, plan_id):
+    plan = get_object_or_404(
+        Plan,
+        id=plan_id,
+        creator=request.user
+    )
+
+    return render(
+        request,
+        'plans/plan_detail.html',
+        {'plan': plan}
+    )
 
 @login_required
 @user_passes_test(is_creator, login_url='/dashboard/member/')

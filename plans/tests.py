@@ -111,3 +111,36 @@ class PlanManagementTests(TestCase):
         self.assertFalse(
             Plan.objects.filter(title='Invalid Budget Plan').exists()
         )
+
+
+    def test_creator_can_view_own_plan_details(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.get(
+            reverse('plan_detail', args=[self.plan.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Cebu Weekend Trip')
+        self.assertContains(response, 'Cebu City')
+
+    def test_creator_cannot_view_another_creators_plan_details(self):
+        self.client.force_login(self.other_creator)
+
+        response = self.client.get(
+            reverse('plan_detail', args=[self.plan.id])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_member_cannot_access_plan_details(self):
+        self.client.force_login(self.member)
+
+        response = self.client.get(
+            reverse('plan_detail', args=[self.plan.id])
+        )
+
+        self.assertRedirects(
+            response,
+            f'/dashboard/member/?next=/plans/{self.plan.id}/'
+        )
