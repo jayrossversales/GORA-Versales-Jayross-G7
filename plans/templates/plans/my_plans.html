@@ -19,7 +19,11 @@
         {% for plan in plans %}
             <div style="background: white; padding: 25px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
 
-                <h3>{{ plan.title }}</h3>
+                <h3>
+                    <a href="{% url 'plan_detail' plan.id %}">
+                        {{ plan.title }}
+                    </a>
+                </h3>
 
                 <p>{{ plan.description|default:"No description provided." }}</p>
 
@@ -36,6 +40,10 @@
                 </p>
 
                 <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
+
+                <a href="{% url 'plan_detail' plan.id %}" class="btn">
+                    View Details
+                </a>
 
                 <a href="{% url 'edit_plan' plan.id %}" class="btn">
                     Edit
