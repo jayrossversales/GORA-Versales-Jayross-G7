@@ -7,3 +7,6 @@ urlpatterns = [
     path('dashboard/', include('dashboards.urls')),
     path('plans/', include('plans.urls')),
 ]
+
+handler404 = 'django.views.defaults.page_not_found'
+handler500 = 'django.views.defaults.server_error'

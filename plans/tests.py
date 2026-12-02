@@ -144,3 +144,57 @@ class PlanManagementTests(TestCase):
             response,
             f'/dashboard/member/?next=/plans/{self.plan.id}/'
         )
+
+    def test_unauthenticated_user_cannot_access_plan_management(self):
+        response = self.client.get(reverse('my_plans'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response.url)
+
+    def test_creator_can_create_valid_plan(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.post(
+            reverse('create_plan'),
+            {
+                'title': 'New Cebu Adventure',
+                'description': 'A valid test plan.',
+                'activity_date': '2026-12-10',
+                'activity_time': '09:00',
+                'location': 'Cebu City',
+                'suggested_budget': '1000',
+                'status': 'planning',
+            }
+        )
+
+        self.assertRedirects(response, reverse('my_plans'))
+        self.assertTrue(
+            Plan.objects.filter(
+                creator=self.creator,
+                title='New Cebu Adventure'
+            ).exists()
+        )
+
+    def test_get_delete_confirmation_does_not_delete_plan(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.get(
+            reverse('delete_plan', args=[self.plan.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            Plan.objects.filter(id=self.plan.id).exists()
+        )
+
+    def test_creator_can_delete_own_plan_using_post(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.post(
+            reverse('delete_plan', args=[self.plan.id])
+        )
+
+        self.assertRedirects(response, reverse('my_plans'))
+        self.assertFalse(
+            Plan.objects.filter(id=self.plan.id).exists()
+        )
