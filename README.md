@@ -104,13 +104,10 @@ GORA is a web-based social planning application designed to help friends and sma
 
 ## Testing
 
-Run the automated tests for the Group Plan Management feature using:
+Run the complete automated test suite using:
 
 ```bash
-python manage.py test plans --settings=config.test_settings
-```
-
-The test configuration uses an in-memory SQLite database to run tests independently of the Supabase database.
+python manage.py test
 
 ## Environment and Security
 
