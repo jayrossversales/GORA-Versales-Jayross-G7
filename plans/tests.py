@@ -198,3 +198,88 @@ class PlanManagementTests(TestCase):
         self.assertFalse(
             Plan.objects.filter(id=self.plan.id).exists()
         )
+
+    def test_creator_cannot_edit_another_creators_plan_using_post(self):
+        self.client.force_login(self.other_creator)
+
+        response = self.client.post(
+            reverse('edit_plan', args=[self.plan.id]),
+            {
+                'title': 'Unauthorized Change',
+                'description': 'This should not be saved.',
+                'activity_date': '2026-12-10',
+                'activity_time': '09:00',
+                'location': 'Manila',
+                'suggested_budget': '1000',
+                'status': 'planning',
+            }
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.plan.refresh_from_db()
+        self.assertEqual(self.plan.title, 'Cebu Weekend Trip')
+
+    def test_creator_cannot_delete_another_creators_plan_using_post(self):
+        self.client.force_login(self.other_creator)
+
+        response = self.client.post(
+            reverse('delete_plan', args=[self.plan.id])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(
+            Plan.objects.filter(id=self.plan.id).exists()
+        )
+
+    def test_nonexistent_plan_returns_404(self):
+        self.client.force_login(self.creator)
+
+        for view_name in ['plan_detail', 'edit_plan', 'delete_plan']:
+            response = self.client.get(
+                reverse(view_name, args=[99999])
+            )
+            self.assertEqual(response.status_code, 404)
+
+    def test_invalid_plan_status_is_rejected(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.post(
+            reverse('create_plan'),
+            {
+                'title': 'Invalid Status Plan',
+                'description': 'Testing invalid status.',
+                'activity_date': '2026-12-10',
+                'activity_time': '09:00',
+                'location': 'Cebu City',
+                'suggested_budget': '500',
+                'status': 'invalid_status',
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            Plan.objects.filter(title='Invalid Status Plan').exists()
+        )
+
+    def test_missing_required_plan_fields_are_rejected(self):
+        self.client.force_login(self.creator)
+
+        response = self.client.post(
+            reverse('create_plan'),
+            {
+                'title': '',
+                'description': 'Missing required fields.',
+                'activity_date': '',
+                'activity_time': '',
+                'location': 'Cebu City',
+                'suggested_budget': '500',
+                'status': 'planning',
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            Plan.objects.filter(
+                description='Missing required fields.'
+            ).exists()
+        )
