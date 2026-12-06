@@ -1,4 +1,7 @@
+
 Django
 psycopg[binary]
 python-dotenv
 dj-database-url
+whitenoise
+gunicorn
