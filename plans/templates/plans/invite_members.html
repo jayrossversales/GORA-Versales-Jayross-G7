@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h1>Invite Members</h1>
+
+    <h2>{{ plan.title }}</h2>
+    <p>Select the members you want to invite to this activity.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Send Invitations</button>
+    </form>
+
+    <a href="{% url 'my_plans' %}">Back to My Plans</a>
+</div>
+{% endblock %}

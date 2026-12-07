@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ plan.title }} | GORA{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>{{ plan.title }}</h1>
+
+    <p>You've been invited to check out this group activity on GORA!</p>
+
+    <div class="plan-details">
+        <p><strong>Organizer:</strong> {{ plan.creator.username }}</p>
+
+        <p><strong>Description:</strong>
+            {{ plan.description|default:"No description provided." }}
+        </p>
+
+        <p><strong>Date:</strong> {{ plan.activity_date }}</p>
+        <p><strong>Time:</strong> {{ plan.activity_time }}</p>
+
+        <p><strong>Location:</strong>
+            {{ plan.location|default:"Not specified" }}
+        </p>
+
+        <p><strong>Suggested Budget:</strong>
+            {% if plan.suggested_budget != None %}
+                ₱{{ plan.suggested_budget }}
+            {% else %}
+                Not specified
+            {% endif %}
+        </p>
+
+        <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
+    </div>
+
+    {% if not request.user.is_authenticated %}
+        <div class="actions">
+            <a href="{% url 'login' %}?next={{ request.path }}">
+                Log In to GORA
+            </a>
+
+            <a href="{% url 'register' %}?next={{ request.path }}">
+                Create an Account
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

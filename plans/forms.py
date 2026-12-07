@@ -1,6 +1,8 @@
 from django import forms
 from .models import Plan
+from django.contrib.auth import get_user_model
 
+User = get_user_model()
 
 class PlanForm(forms.ModelForm):
 
@@ -37,3 +39,12 @@ class PlanForm(forms.ModelForm):
             )
 
         return budget
+
+class InvitationForm(forms.Form):
+
+    members = forms.ModelMultipleChoiceField(
+        queryset=User.objects.filter(role='member'),
+        widget=forms.CheckboxSelectMultiple,
+        required=True,
+        label='Select members to invite'
+    )
