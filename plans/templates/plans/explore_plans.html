@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Explore Plans</h1>
+    <p>Discover activities organized by other creators.</p>
+
+    {% if plans %}
+        <div class="plans-list">
+            {% for plan in plans %}
+                <div class="plan-card">
+                    <h2>
+                        <a href="{% url 'member_plan_detail' plan.id %}">
+                            {{ plan.title }}
+                        </a>
+                    </h2>
+                    <p>{{ plan.description|default:"No description provided." }}</p>
+
+                    <p><strong>Organizer:</strong> {{ plan.creator.username }}</p>
+                    <p><strong>Date:</strong> {{ plan.activity_date }}</p>
+                    <p><strong>Time:</strong> {{ plan.activity_time }}</p>
+                    <p><strong>Location:</strong> {{ plan.location|default:"Not specified" }}</p>
+
+                    {% if plan.suggested_budget != None %}
+                        <p>
+                            <strong>Suggested Budget:</strong>
+                            ₱{{ plan.suggested_budget }}
+                        </p>
+                    {% endif %}
+
+                    <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No plans are available at the moment.</p>
+    {% endif %}
+
+    <a href="{% url 'member_dashboard' %}">Back to Dashboard</a>
+</div>
+{% endblock %}

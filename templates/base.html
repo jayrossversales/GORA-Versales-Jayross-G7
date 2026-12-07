@@ -89,12 +89,27 @@
 <body>
 
 <header>
-    <a href="{% url 'creator_dashboard' %}" class="logo">GORA</a>
+    {% if user.is_authenticated %}
+        {% if user.role == 'creator' %}
+            <a href="{% url 'creator_dashboard' %}" class="logo">GORA</a>
+        {% else %}
+            <a href="{% url 'member_dashboard' %}" class="logo">GORA</a>
+        {% endif %}
+    {% else %}
+        <a href="{% url 'login' %}" class="logo">GORA</a>
+    {% endif %}
 
-    <form method="POST" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Logout</button>
-    </form>
+    {% if user.is_authenticated %}
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    {% else %}
+        <a href="{% url 'login' %}" style="color: white;">
+            Log In
+        </a>
+    {% endif %}
+
 </header>
 
 <div class="container">

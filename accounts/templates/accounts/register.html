@@ -116,6 +116,7 @@
 
     <form method="POST">
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
         {{ form.as_p }}
 
         <button type="submit">Create Account</button>
@@ -123,7 +124,7 @@
 
     <div class="login-link">
         Already have an account?
-        <a href="#">Log in</a>
+        <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Log in</a>
     </div>
 
 </div>

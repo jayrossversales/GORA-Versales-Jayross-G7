@@ -5,6 +5,10 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from .forms import RegisterForm, ProfileForm
 
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from urllib.parse import urlencode
+
 
 def register_view(request):
 
@@ -13,10 +17,22 @@ def register_view(request):
 
         if form.is_valid():
             form.save()
+
+            next_url = request.POST.get('next')
+
             messages.success(
                 request,
                 'Your GORA account has been created successfully!'
             )
+
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure()
+            ):
+                login_url = f"{reverse('login')}?{urlencode({'next': next_url})}"
+                return redirect(login_url)
+
             return redirect('login')
 
     else:
@@ -25,7 +41,6 @@ def register_view(request):
     return render(request, 'accounts/register.html', {
         'form': form
     })
-
 
 def login_view(request):
 
@@ -36,16 +51,22 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
 
+            next_url = request.POST.get('next') or request.GET.get('next')
+
             messages.success(
                 request,
                 f'Welcome back, {user.full_name}!'
             )
 
-            if user.role == 'creator':
-                return redirect('creator_dashboard')
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure()
+            ):
+                return redirect(next_url)
+
             else:
                 return redirect('member_dashboard')
-
     else:
         form = AuthenticationForm(request)
 
