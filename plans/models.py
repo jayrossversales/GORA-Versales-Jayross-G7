@@ -48,6 +48,26 @@ class Plan(models.Model):
         default='planning'
     )
 
+    voting_open = models.BooleanField(default=True)
+
+    selected_suggestion = models.ForeignKey(
+        'Suggestion',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='selected_for_plans'
+    )
+
+    decision_method = models.CharField(
+        max_length=20,
+        choices=[
+            ('voting', 'Highest Votes'),
+            ('randomizer', 'Randomizer'),
+        ],
+        blank=True,
+        default=''
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -93,3 +113,61 @@ class Invitation(models.Model):
 
     def __str__(self):
         return f"{self.invited_member} - {self.plan.title}"
+
+class Suggestion(models.Model):
+    plan = models.ForeignKey(
+        Plan,
+        on_delete=models.CASCADE,
+        related_name='suggestions'
+    )
+
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='submitted_suggestions'
+    )
+
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} - {self.plan.title}"
+
+class Vote(models.Model):
+
+    plan = models.ForeignKey(
+        Plan,
+        on_delete=models.CASCADE,
+        related_name='votes'
+    )
+
+    suggestion = models.ForeignKey(
+        Suggestion,
+        on_delete=models.CASCADE,
+        related_name='votes'
+    )
+
+    voter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='submitted_votes'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['plan', 'voter'],
+                name='one_vote_per_user_per_plan'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.voter} voted for {self.suggestion.title}"

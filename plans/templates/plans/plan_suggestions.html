@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Group Suggestions | GORA{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+
+    <div class="form-heading">
+        <h1>Group Suggestions</h1>
+        <p>
+            Share your ideas for
+            <strong>{{ plan.title }}</strong>!
+        </p>
+    </div>
+
+    <section class="form-section suggestion-form-section">
+        <h2>01. Submit a Suggestion</h2>
+        <p class="section-description">
+            Have an idea for this activity? Share it with your group.
+        </p>
+
+        <form method="POST" class="gora-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.title.id_for_label }}">
+                    Suggestion Title
+                </label>
+                {{ form.title }}
+
+                {% for error in form.title.errors %}
+                    <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.description.id_for_label }}">
+                    Description
+                </label>
+                {{ form.description }}
+
+                {% for error in form.description.errors %}
+                    <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">
+                    Submit Suggestion
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="suggestions-list">
+        <h2>02. Submitted Suggestions</h2>
+        <p class="section-description">
+            Ideas shared by your group members.
+        </p>
+
+        {% if suggestions %}
+
+            <div class="suggestion-grid">
+
+                {% for suggestion in suggestions %}
+
+                    <article class="suggestion-card">
+
+                        <h3>{{ suggestion.title }}</h3>
+
+                        <p>
+                            {{ suggestion.description|default:"No additional details provided." }}
+                        </p>
+
+                        <div class="suggestion-meta">
+                            <span>
+                                Suggested by
+                                <strong>{{ suggestion.submitted_by.username }}</strong>
+                            </span>
+
+                            <span>
+                                {{ suggestion.created_at|date:"M d, Y" }}
+                            </span>
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <h3>No Suggestions Yet</h3>
+                <p>Be the first to share an idea for this activity!</p>
+            </div>
+
+        {% endif %}
+    </section>
+
+    <div class="form-actions">
+        {% if is_plan_creator %}
+            <a href="{% url 'plan_detail' plan.id %}"
+               class="btn btn-secondary">
+                Back to Plan
+            </a>
+        {% else %}
+            <a href="{% url 'member_plan_detail' plan.id %}"
+               class="btn btn-secondary">
+                Back to Plan
+            </a>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}
