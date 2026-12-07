@@ -1,21 +1,82 @@
 {% extends "base.html" %}
 
-{% block content %}
-<div class="container mt-4">
-    <h2>{{ page_title }}</h2>
+{% block title %}{{ page_title }} | GORA{% endblock %}
 
-    <form method="POST">
+{% block content %}
+
+<div class="form-page">
+    <div class="form-heading">
+        <h1>{{ page_title }}</h1>
+        <p>Organize your next group activity with GORA.</p>
+    </div>
+
+    <form method="POST" class="gora-form">
         {% csrf_token %}
 
-        {{ form.as_p }}
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
 
-        <button type="submit" class="btn btn-primary">
-            Save Plan
-        </button>
+        <section class="form-section">
+            <h2>01. Plan Information</h2>
+            <p class="section-description">
+                Start with the basic information about your plan.
+            </p>
 
-        <a href="{% url 'my_plans' %}" class="btn btn-secondary">
-            Cancel
-        </a>
+            {% for field in form %}
+                {% if field.name == 'title' or field.name == 'description' %}
+                    <div class="form-field">
+                        {{ field.label_tag }}
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small>{{ field.help_text }}</small>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </section>
+
+        <section class="form-section">
+            <h2>02. Activity Details</h2>
+            <p class="section-description">
+                Set the schedule, location, budget, and current status.
+            </p>
+
+            {% for field in form %}
+                {% if field.name == 'activity_date' or field.name == 'activity_time' or field.name == 'location' or field.name == 'suggested_budget' or field.name == 'status' %}
+                    <div class="form-field">
+                        {{ field.label_tag }}
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small>{{ field.help_text }}</small>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">
+                Save Plan
+            </button>
+
+            <a href="{% url 'my_plans' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
     </form>
 </div>
+
 {% endblock %}

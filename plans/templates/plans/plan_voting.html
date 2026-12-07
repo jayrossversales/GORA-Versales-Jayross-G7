@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}Group Voting | GORA{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+
+    <div class="form-heading">
+        <h1>Group Voting</h1>
+        <p>Vote for your preferred activity for <strong>{{ plan.title }}</strong>.</p>
+    </div>
+
+    <section class="form-section">
+        <div class="voting-status">
+            <h2>Voting Status</h2>
+
+            {% if plan.voting_open %}
+                <span class="status-badge status-completed">Voting Open</span>
+            {% else %}
+                <span class="status-badge status-cancelled">Voting Closed</span>
+            {% endif %}
+        </div>
+
+        {% if is_plan_creator %}
+            <form method="POST" class="voting-toggle-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_voting">
+
+                {% if plan.voting_open %}
+                    <button type="submit" class="btn btn-danger">
+                        Close Voting
+                    </button>
+                {% else %}
+                    <button type="submit" class="btn">
+                        Reopen Voting
+                    </button>
+                {% endif %}
+            </form>
+        {% endif %}
+    </section>
+
+    <!-- GROUP DECISION -->
+    {% if plan.selected_suggestion %}
+        <section class="form-section decision-result">
+            <h2>03. Group Decision</h2>
+
+            <span class="status-badge status-finalized">
+                Decision Finalized
+            </span>
+
+            <h3>{{ plan.selected_suggestion.title }}</h3>
+
+            <p>
+                {{ plan.selected_suggestion.description|default:"No additional details provided." }}
+            </p>
+
+            {% if plan.decision_method == 'voting' %}
+                <p class="section-description">
+                    This suggestion received the highest number of votes.
+                </p>
+            {% elif plan.decision_method == 'randomizer' %}
+                <p class="section-description">
+                    This suggestion was selected using GORA's Randomizer.
+                </p>
+            {% endif %}
+        </section>
+
+    {% elif not plan.voting_open and has_winner %}
+        <section class="form-section decision-result">
+            <h2>03. Group Decision</h2>
+
+            <span class="status-badge status-finalized">
+                Group's Top Choice
+            </span>
+
+            <h3>{{ top_suggestions.0.title }}</h3>
+
+            <p>
+                This suggestion received the highest number of votes!
+            </p>
+        </section>
+
+    {% elif not plan.voting_open and has_tie %}
+        <section class="form-section decision-result">
+            <h2>03. Group Decision</h2>
+
+            <span class="status-badge">
+                It's a Tie!
+            </span>
+
+            <p>
+                Multiple suggestions received the same highest number of votes.
+                Use the Randomizer to break the tie.
+            </p>
+
+            {% if is_plan_creator %}
+                <form method="POST" class="form-actions">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="randomize">
+
+                    <button type="submit" class="btn">
+                        🎲 Randomize Tied Suggestions
+                    </button>
+                </form>
+            {% endif %}
+        </section>
+
+    {% elif not plan.voting_open and not has_votes and suggestions %}
+        <section class="form-section decision-result">
+            <h2>03. Group Decision</h2>
+
+            <span class="status-badge">
+                No Votes Cast
+            </span>
+
+            <p>
+                Nobody submitted a vote. The creator can randomly select
+                from all submitted suggestions.
+            </p>
+
+            {% if is_plan_creator %}
+                <form method="POST" class="form-actions">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="randomize">
+
+                    <button type="submit" class="btn">
+                        🎲 Randomize All Suggestions
+                    </button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <!-- CAST YOUR VOTE -->
+    <section class="form-section voting-section">
+        <h2>01. Cast Your Vote</h2>
+
+        <p class="section-description">
+            Choose the suggestion you prefer.
+        </p>
+
+        {% if suggestions %}
+
+            {% if plan.voting_open and not plan.selected_suggestion %}
+                <form method="POST" class="gora-form">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="vote">
+
+                    {{ form.non_field_errors }}
+
+                    <div class="voting-options">
+                        {% for radio in form.suggestion %}
+                            <label class="voting-option">
+                                {{ radio.tag }}
+                                <span>{{ radio.choice_label }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+
+                    {% for error in form.suggestion.errors %}
+                        <span class="field-error">{{ error }}</span>
+                    {% endfor %}
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn">
+                            {% if current_vote %}
+                                Update My Vote
+                            {% else %}
+                                Submit My Vote
+                            {% endif %}
+                        </button>
+                    </div>
+                </form>
+
+            {% else %}
+                <p>Voting is currently closed. You can no longer submit or change your vote.</p>
+            {% endif %}
+
+        {% else %}
+            <div class="empty-state">
+                <h3>No Suggestions Available</h3>
+                <p>Suggestions must be submitted before participants can vote.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- VOTING RESULTS -->
+    <section class="form-section">
+        <h2>02. Voting Results</h2>
+
+        <p class="section-description">
+            See how many votes each suggestion has received.
+        </p>
+
+        {% if suggestions %}
+            <div class="voting-results">
+                {% for suggestion in suggestions %}
+                    <div class="voting-result-card">
+                        <div class="voting-result-heading">
+                            <strong>{{ suggestion.title }}</strong>
+
+                            <span class="vote-count">
+                                {{ suggestion.vote_count }}
+                                vote{{ suggestion.vote_count|pluralize }}
+                            </span>
+                        </div>
+
+                        <p>
+                            {{ suggestion.description|default:"No additional details provided." }}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No voting results available yet.</p>
+        {% endif %}
+    </section>
+
+    <div class="form-actions">
+        {% if is_plan_creator %}
+            <a href="{% url 'plan_detail' plan.id %}" class="btn btn-secondary">
+                Back to Plan
+            </a>
+        {% else %}
+            <a href="{% url 'member_plan_detail' plan.id %}" class="btn btn-secondary">
+                Back to Plan
+            </a>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

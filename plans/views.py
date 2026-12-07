@@ -2,9 +2,11 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib import messages
+from django.db import models, transaction
+import random
 
-from .models import Plan, Invitation
-from .forms import PlanForm, InvitationForm
+from .models import Plan, Invitation, Suggestion, Vote
+from .forms import PlanForm, InvitationForm, SuggestionForm, VoteForm
 
 
 def is_creator(user):
@@ -123,6 +125,19 @@ def member_plan_detail(request, plan_id):
         id=plan_id
     )
 
+    is_accepted_member = Invitation.objects.filter(
+        plan=plan,
+        invited_member=request.user,
+        status='accepted'
+    ).exists()
+
+    if not is_accepted_member:
+        messages.error(
+            request,
+            'You must accept an invitation to access this group activity.'
+        )
+        return redirect('explore_plans')
+
     return render(
         request,
         'plans/member_plan_detail.html',
@@ -226,4 +241,253 @@ def shared_plan(request, share_token):
         request,
         'plans/shared_plan.html',
         {'plan': plan}
+    )
+
+@login_required
+def plan_suggestions(request, plan_id):
+    plan = get_object_or_404(
+        Plan.objects.exclude(status='cancelled'),
+        id=plan_id
+    )
+
+    # Check whether the user is the plan creator
+    is_plan_creator = plan.creator_id == request.user.id
+
+    # Check whether the member has accepted the invitation
+    is_accepted_member = Invitation.objects.filter(
+        plan=plan,
+        invited_member=request.user,
+        status='accepted'
+    ).exists()
+
+    # Only the creator and accepted members can access suggestions
+    if not (is_plan_creator or is_accepted_member):
+        messages.error(
+            request,
+            'You must be the creator or an accepted group member to access suggestions.'
+        )
+
+        if request.user.role == 'creator':
+            return redirect('creator_dashboard')
+
+        return redirect('member_dashboard')
+
+    if request.method == 'POST':
+        form = SuggestionForm(request.POST)
+
+        if form.is_valid():
+            suggestion = form.save(commit=False)
+            suggestion.plan = plan
+            suggestion.submitted_by = request.user
+            suggestion.save()
+
+            messages.success(
+                request,
+                'Your suggestion was submitted successfully!'
+            )
+            return redirect('plan_suggestions', plan_id=plan.id)
+    else:
+        form = SuggestionForm()
+
+    suggestions = Suggestion.objects.filter(
+        plan=plan
+    ).select_related('submitted_by')
+
+    return render(
+        request,
+        'plans/plan_suggestions.html',
+        {
+            'plan': plan,
+            'form': form,
+            'suggestions': suggestions,
+            'is_plan_creator': is_plan_creator,
+        }
+    )
+
+@login_required
+def plan_voting(request, plan_id):
+    plan = get_object_or_404(
+        Plan.objects.exclude(status='cancelled'),
+        id=plan_id
+    )
+
+    is_plan_creator = plan.creator_id == request.user.id
+
+    is_accepted_member = Invitation.objects.filter(
+        plan=plan,
+        invited_member=request.user,
+        status='accepted'
+    ).exists()
+
+    # Only creator and accepted members can access voting
+    if not (is_plan_creator or is_accepted_member):
+        messages.error(
+            request,
+            'You must be the creator or an accepted group member to access voting.'
+        )
+
+        if request.user.role == 'creator':
+            return redirect('creator_dashboard')
+
+        return redirect('member_dashboard')
+
+    # Creator can open or close voting
+    if request.method == 'POST' and request.POST.get('action') == 'toggle_voting':
+        if not is_plan_creator:
+            messages.error(request, 'Only the plan creator can change voting status.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        plan.voting_open = not plan.voting_open
+
+        # Clear previous decision when voting is reopened
+        if plan.voting_open:
+            plan.selected_suggestion = None
+            plan.decision_method = ''
+
+        plan.save(update_fields=[
+            'voting_open',
+            'selected_suggestion',
+            'decision_method'
+        ])
+
+        status_message = 'opened' if plan.voting_open else 'closed'
+
+        messages.success(
+            request,
+            f'Voting has been {status_message} successfully!'
+        )
+
+        return redirect('plan_voting', plan_id=plan.id)
+
+    # Get current user's vote
+    current_vote = Vote.objects.filter(
+        plan=plan,
+        voter=request.user
+    ).first()
+
+    # Process vote submission
+    if request.method == 'POST' and request.POST.get('action') == 'vote':
+        if not plan.voting_open:
+            messages.error(request, 'Voting is currently closed.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        if plan.selected_suggestion_id:
+            messages.error(request, 'The group decision has already been finalized.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        form = VoteForm(request.POST, plan=plan)
+
+        if form.is_valid():
+            suggestion = form.cleaned_data['suggestion']
+
+            Vote.objects.update_or_create(
+                plan=plan,
+                voter=request.user,
+                defaults={'suggestion': suggestion}
+            )
+
+            messages.success(
+                request,
+                'Your vote has been submitted successfully!'
+            )
+
+            return redirect('plan_voting', plan_id=plan.id)
+
+    else:
+        form = VoteForm(plan=plan)
+
+        if current_vote:
+            form.fields['suggestion'].initial = current_vote.suggestion_id
+
+    # Get suggestions and their vote counts
+    suggestions = list(
+        Suggestion.objects.filter(plan=plan).annotate(
+            vote_count=models.Count('votes')
+        ).order_by('-vote_count', 'title')
+    )
+
+    # Determine the decision outcome
+    highest_vote_count = max(
+        (suggestion.vote_count for suggestion in suggestions),
+        default=0
+    )
+
+    top_suggestions = [
+        suggestion for suggestion in suggestions
+        if suggestion.vote_count == highest_vote_count
+    ]
+
+    has_votes = highest_vote_count > 0
+    has_tie = has_votes and len(top_suggestions) > 1
+    has_winner = has_votes and len(top_suggestions) == 1
+
+    # Automatically save a unique winner after voting closes
+    if not plan.voting_open and not plan.selected_suggestion_id:
+        if has_winner:
+            plan.selected_suggestion = top_suggestions[0]
+            plan.decision_method = 'voting'
+            plan.save(update_fields=[
+                'selected_suggestion',
+                'decision_method'
+            ])
+
+    # Creator-only randomizer
+    if request.method == 'POST' and request.POST.get('action') == 'randomize':
+        if not is_plan_creator:
+            messages.error(request, 'Only the plan creator can use the randomizer.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        if plan.voting_open:
+            messages.error(request, 'Close voting before using the randomizer.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        if plan.selected_suggestion_id:
+            messages.error(request, 'A group decision has already been finalized.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        if not suggestions:
+            messages.error(request, 'There are no suggestions to select.')
+            return redirect('plan_voting', plan_id=plan.id)
+
+        # Randomizer resolves ties or selects when nobody voted
+        if has_tie or not has_votes:
+            candidates = top_suggestions if has_tie else suggestions
+
+            selected = random.choice(candidates)
+
+            with transaction.atomic():
+                plan.selected_suggestion = selected
+                plan.decision_method = 'randomizer'
+                plan.save(update_fields=[
+                    'selected_suggestion',
+                    'decision_method'
+                ])
+
+            messages.success(
+                request,
+                f'GORA selected "{selected.title}"!'
+            )
+        else:
+            messages.error(
+                request,
+                'There is already a suggestion with the highest votes.'
+            )
+
+        return redirect('plan_voting', plan_id=plan.id)
+
+    return render(
+        request,
+        'plans/plan_voting.html',
+        {
+            'plan': plan,
+            'form': form,
+            'suggestions': suggestions,
+            'current_vote': current_vote,
+            'is_plan_creator': is_plan_creator,
+            'highest_vote_count': highest_vote_count,
+            'top_suggestions': top_suggestions,
+            'has_votes': has_votes,
+            'has_tie': has_tie,
+            'has_winner': has_winner,
+        }
     )

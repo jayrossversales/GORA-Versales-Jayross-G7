@@ -1,20 +1,64 @@
 {% extends 'base.html' %}
 
+{% block title %}Invite Members | GORA{% endblock %}
+
 {% block content %}
-<div class="container">
-    <h1>Invite Members</h1>
 
-    <h2>{{ plan.title }}</h2>
-    <p>Select the members you want to invite to this activity.</p>
+<div class="form-page">
 
-    <form method="POST">
-        {% csrf_token %}
+    <div class="form-heading">
+        <h1>Invite Members</h1>
+        <p>Add people to your group activity and start planning together.</p>
+    </div>
 
-        {{ form.as_p }}
+    <section class="form-section">
 
-        <button type="submit">Send Invitations</button>
-    </form>
+        <h2>{{ plan.title }}</h2>
 
-    <a href="{% url 'my_plans' %}">Back to My Plans</a>
+        <p class="section-description">
+            Select the members you want to invite to this activity.
+        </p>
+
+        <form method="POST" class="gora-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="member-selection">
+
+                <h3>Select Members</h3>
+
+                {% for checkbox in form.members %}
+                    <label class="member-option">
+                        {{ checkbox.tag }}
+                        <span>{{ checkbox.choice_label }}</span>
+                    </label>
+                {% endfor %}
+
+                {% for error in form.members.errors %}
+                    <span class="field-error">{{ error }}</span>
+                {% endfor %}
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn">
+                    Send Invitations
+                </button>
+
+                <a href="{% url 'my_plans' %}" class="btn btn-secondary">
+                    Back to My Plans
+                </a>
+            </div>
+
+        </form>
+
+    </section>
+
 </div>
+
 {% endblock %}
