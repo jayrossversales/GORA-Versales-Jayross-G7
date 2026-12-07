@@ -1,88 +1,158 @@
 {% extends 'base.html' %}
 
+{% block title %}{{ plan.title }} | GORA{% endblock %}
+
 {% block content %}
-<div class="container">
-    <h1>{{ plan.title }}</h1>
+<div class="form-page">
 
-    <div class="plan-details">
-        <p><strong>Description:</strong>
-            {{ plan.description|default:"No description provided." }}
-        </p>
-
-        <p><strong>Activity Date:</strong> {{ plan.activity_date }}</p>
-        <p><strong>Activity Time:</strong> {{ plan.activity_time }}</p>
-        <p><strong>Location:</strong>
-            {{ plan.location|default:"Not specified" }}
-        </p>
-
-        <p><strong>Suggested Budget:</strong>
-            {% if plan.suggested_budget != None %}
-                ₱{{ plan.suggested_budget }}
-            {% else %}
-                Not specified
-            {% endif %}
-        </p>
-
-        <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
-        <p><strong>Created:</strong> {{ plan.created_at }}</p>
-        <p><strong>Last Updated:</strong> {{ plan.updated_at }}</p>
+    <div class="form-heading">
+        <h1>{{ plan.title }}</h1>
+        <p>Manage your group activity and coordinate with invited members.</p>
     </div>
 
-    <div class="share-plan-section">
-        <h2>Share This Plan</h2>
-        <p>Share this link with friends so they can view your plan.</p>
+    <!-- PLAN INFORMATION -->
+    <section class="form-section">
+        <h2>01. Plan Information</h2>
+        <p class="section-description">
+            Review the details of your group activity.
+        </p>
 
-        <input
-            type="text"
-            value="{{ share_url }}"
-            id="sharePlanLink"
-            readonly
-            style="width: 100%; padding: 10px;"
-        >
+        <p>{{ plan.description|default:"No description provided." }}</p>
+
+        <div class="plan-meta">
+            <p><strong>Activity Date:</strong> {{ plan.activity_date|date:"M j, Y" }}</p>
+            <p><strong>Activity Time:</strong> {{ plan.activity_time|time:"g:i A" }}</p>
+            <p><strong>Location:</strong> {{ plan.location|default:"Not specified" }}</p>
+            <p>
+                <strong>Suggested Budget:</strong>
+                {% if plan.suggested_budget != None %}
+                    ₱{{ plan.suggested_budget|floatformat:2 }}
+                {% else %}
+                    Not specified
+                {% endif %}
+            </p>
+            <p>
+                <strong>Status:</strong>
+                <span class="status-badge status-{{ plan.status }}">
+                    {{ plan.get_status_display }}
+                </span>
+            </p>
+            <p><strong>Created:</strong> {{ plan.created_at|date:"M j, Y, g:i A" }}</p>
+            <p><strong>Last Updated:</strong> {{ plan.updated_at|date:"M j, Y, g:i A" }}</p>
+        </div>
+    </section>
+
+    <!-- SHARE PLAN -->
+    <section class="form-section">
+        <h2>02. Share This Plan</h2>
+        <p class="section-description">
+            Share this link with friends so they can view your plan.
+        </p>
+
+        <div class="form-field">
+            <label for="sharePlanLink">Shareable Plan Link</label>
+            <input
+                type="text"
+                value="{{ share_url }}"
+                id="sharePlanLink"
+                readonly
+            >
+        </div>
 
         <button
             type="button"
-            onclick="navigator.clipboard.writeText(document.getElementById('sharePlanLink').value).then(() => alert('Plan link copied!'))"
+            class="btn"
+            onclick="copyPlanLink()"
         >
-            Copy Link
+            Copy Plan Link
         </button>
-    </div>
+    </section>
 
-    <div class="invitations-section">
-        <h2>Invited Members</h2>
+    <!-- INVITED MEMBERS -->
+    <section class="form-section">
+        <h2>03. Invited Members</h2>
+        <p class="section-description">
+            Monitor the members you've invited and their responses.
+        </p>
 
         {% if invitations %}
-            {% for invitation in invitations %}
-                <div class="invitation-item">
-                    <p>
-                        <strong>Member:</strong>
-                        {{ invitation.invited_member.username }}
-                    </p>
+            <div class="invitation-list">
+                {% for invitation in invitations %}
+                    <div class="invitation-item">
+                        <div>
+                            <h3>{{ invitation.invited_member.username }}</h3>
+                            <p>
+                                <strong>Invited On:</strong>
+                                {{ invitation.created_at|date:"M j, Y, g:i A" }}
+                            </p>
+                        </div>
 
-                    <p>
-                        <strong>Response:</strong>
-                        {{ invitation.get_status_display }}
-                    </p>
-
-                    <p>
-                        <strong>Invited On:</strong>
-                        {{ invitation.created_at }}
-                    </p>
-                </div>
-            {% endfor %}
+                        <span class="invitation-status invitation-{{ invitation.status }}">
+                            {{ invitation.get_status_display }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
         {% else %}
-            <p>No members have been invited yet.</p>
+            <div class="empty-state">
+                <h3>No Members Invited Yet</h3>
+                <p>Invite friends to start building your group activity.</p>
+            </div>
         {% endif %}
 
-        <a href="{% url 'invite_members' plan.id %}">
-            Invite More Members
-        </a>
-    </div>
+        <div class="form-actions">
+            <a href="{% url 'invite_members' plan.id %}" class="btn">
+                + Invite More Members
+            </a>
+        </div>
+    </section>
 
-    <div class="actions">
-        <a href="{% url 'edit_plan' plan.id %}">Edit Plan</a>
-        <a href="{% url 'delete_plan' plan.id %}">Delete Plan</a>
-        <a href="{% url 'my_plans' %}">Back to My Plans</a>
-    </div>
+    <!-- PLAN MANAGEMENT -->
+    <section class="form-section">
+        <h2>04. Plan Management</h2>
+        <p class="section-description">
+            Manage suggestions, voting, and your group activity.
+        </p>
+
+        <div class="plan-actions">
+            <a href="{% url 'plan_suggestions' plan.id %}" class="btn">
+                View Group Suggestions
+            </a>
+
+            {% if plan.status != 'cancelled' %}
+                <a href="{% url 'plan_voting' plan.id %}" class="btn">
+                    Group Voting
+                </a>
+            {% endif %}
+
+            <a href="{% url 'edit_plan' plan.id %}" class="btn btn-secondary">
+                Edit Plan
+            </a>
+
+            <a href="{% url 'delete_plan' plan.id %}" class="btn btn-danger">
+                Delete Plan
+            </a>
+
+            <a href="{% url 'my_plans' %}" class="btn btn-secondary">
+                Back to My Plans
+            </a>
+        </div>
+    </section>
+
 </div>
+
+<script>
+function copyPlanLink() {
+    const shareLink = document.getElementById('sharePlanLink');
+
+    navigator.clipboard.writeText(shareLink.value)
+        .then(() => alert('Plan link copied!'))
+        .catch(() => {
+            shareLink.select();
+            document.execCommand('copy');
+            alert('Plan link copied!');
+        });
+}
+</script>
+
 {% endblock %}

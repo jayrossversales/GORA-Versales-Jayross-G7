@@ -1,64 +1,124 @@
 {% extends 'base.html' %}
 
+{% block title %}My Invitations | GORA{% endblock %}
+
 {% block content %}
-<div class="container">
+
+<div class="dashboard-welcome">
     <h1>My Invitations</h1>
     <p>View activities you've been invited to join.</p>
+</div>
 
-    {% if invitations %}
+{% if invitations %}
+
+    <div class="plan-grid">
+
         {% for invitation in invitations %}
-            <div class="invitation-card">
-                <h2>
-                    <a href="{% url 'member_plan_detail' invitation.plan.id %}">
+
+            <div class="plan-card">
+
+                <h3>
+                    <a href="{% url 'member_plan_detail' invitation.plan.id %}"
+                       class="plan-card-title">
                         {{ invitation.plan.title }}
                     </a>
-                </h2>
+                </h3>
 
-                <p>
-                    <strong>Organizer:</strong>
-                    {{ invitation.invited_by.username }}
-                </p>
+                <div class="plan-meta">
 
-                <p>
-                    <strong>Date:</strong>
-                    {{ invitation.plan.activity_date }}
-                </p>
+                    <p>
+                        <strong>Organizer:</strong>
+                        {{ invitation.invited_by.username }}
+                    </p>
 
-                <p>
-                    <strong>Time:</strong>
-                    {{ invitation.plan.activity_time }}
-                </p>
+                    <p>
+                        <strong>Date:</strong>
+                        {{ invitation.plan.activity_date|date:"M. d, Y" }}
+                    </p>
 
-                <p>
-                    <strong>Location:</strong>
-                    {{ invitation.plan.location|default:"Not specified" }}
-                </p>
+                    <p>
+                        <strong>Time:</strong>
+                        {{ invitation.plan.activity_time|time:"g:i A" }}
+                    </p>
 
-                <p>
-                    <strong>Invitation Status:</strong>
-                    {{ invitation.get_status_display }}
-                </p>
-                {% if invitation.status == 'pending' %}
-                    <form method="POST" action="{% url 'respond_to_invitation' invitation.id %}">
-                        {% csrf_token %}
+                    <p>
+                        <strong>Location:</strong>
+                        {{ invitation.plan.location|default:"Not specified" }}
+                    </p>
 
-                        <button type="submit" name="response" value="accepted">
-                            Accept
-                        </button>
+                    <p>
+                        <strong>Invitation Status:</strong>
 
-                        <button type="submit" name="response" value="declined">
-                            Decline
-                        </button>
-                    </form>
-                {% endif %}
+                        {% if invitation.status == 'accepted' %}
+                            <span class="status-badge status-completed">
+                                {{ invitation.get_status_display }}
+                            </span>
+                        {% elif invitation.status == 'declined' %}
+                            <span class="status-badge status-cancelled">
+                                {{ invitation.get_status_display }}
+                            </span>
+                        {% else %}
+                            <span class="status-badge">
+                                {{ invitation.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </p>
+
+                </div>
+
+                <div class="plan-actions">
+
+                    {% if invitation.status == 'pending' %}
+
+                        <form method="POST"
+                              action="{% url 'respond_to_invitation' invitation.id %}">
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    name="response"
+                                    value="accepted"
+                                    class="btn">
+                                Accept
+                            </button>
+
+                            <button type="submit"
+                                    name="response"
+                                    value="declined"
+                                    class="btn btn-danger">
+                                Decline
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <a href="{% url 'member_plan_detail' invitation.plan.id %}"
+                           class="btn">
+                            View Plan Details
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
             </div>
-        {% endfor %}
-    {% else %}
-        <p>You don't have any invitations yet.</p>
-    {% endif %}
 
-    <a href="{% url 'member_dashboard' %}">
+        {% endfor %}
+
+    </div>
+
+{% else %}
+
+    <div class="empty-state">
+        <h2>No Invitations Yet</h2>
+        <p>You haven't received any group activity invitations. Check back later!</p>
+    </div>
+
+{% endif %}
+
+<div class="form-actions">
+    <a href="{% url 'member_dashboard' %}" class="btn btn-secondary">
         Back to Dashboard
     </a>
 </div>
+
 {% endblock %}

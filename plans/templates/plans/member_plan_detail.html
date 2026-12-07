@@ -1,34 +1,111 @@
 {% extends 'base.html' %}
 
-{% block content %}
-<div class="container">
-    <h1>{{ plan.title }}</h1>
+{% block title %}{{ plan.title }} | GORA{% endblock %}
 
-    <div class="plan-details">
-        <p><strong>Description:</strong>
+{% block content %}
+
+<div class="form-page">
+
+    <div class="form-heading">
+        <h1>{{ plan.title }}</h1>
+        <p>View the details of this group activity organized by {{ plan.creator.username }}.</p>
+    </div>
+
+    <section class="form-section">
+
+        <h2>Plan Information</h2>
+
+        <p class="plan-description">
             {{ plan.description|default:"No description provided." }}
         </p>
 
-        <p><strong>Organizer:</strong> {{ plan.creator.username }}</p>
-        <p><strong>Activity Date:</strong> {{ plan.activity_date }}</p>
-        <p><strong>Activity Time:</strong> {{ plan.activity_time }}</p>
-        <p><strong>Location:</strong>
-            {{ plan.location|default:"Not specified" }}
+        <div class="plan-meta">
+
+            <p>
+                <strong>Organizer:</strong>
+                {{ plan.creator.username }}
+            </p>
+
+            <p>
+                <strong>Activity Date:</strong>
+                {{ plan.activity_date|date:"M d, Y" }}
+            </p>
+
+            <p>
+                <strong>Activity Time:</strong>
+                {{ plan.activity_time|time:"g:i A" }}
+            </p>
+
+            <p>
+                <strong>Location:</strong>
+                {{ plan.location|default:"Not specified" }}
+            </p>
+
+            <p>
+                <strong>Suggested Budget:</strong>
+                {% if plan.suggested_budget != None %}
+                    ₱{{ plan.suggested_budget|floatformat:2 }}
+                {% else %}
+                    Not specified
+                {% endif %}
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+
+                {% if plan.status == 'finalized' %}
+                    <span class="status-badge status-finalized">
+                        {{ plan.get_status_display }}
+                    </span>
+                {% elif plan.status == 'completed' %}
+                    <span class="status-badge status-completed">
+                        {{ plan.get_status_display }}
+                    </span>
+                {% elif plan.status == 'cancelled' %}
+                    <span class="status-badge status-cancelled">
+                        {{ plan.get_status_display }}
+                    </span>
+                {% else %}
+                    <span class="status-badge">
+                        {{ plan.get_status_display }}
+                    </span>
+                {% endif %}
+            </p>
+
+        </div>
+
+    </section>
+
+    <section class="form-section">
+
+        <h2>Group Activities</h2>
+
+        <p class="section-description">
+            Participate in the planning process by viewing suggestions and voting on your group's preferred activity.
         </p>
 
-        <p><strong>Suggested Budget:</strong>
-            {% if plan.suggested_budget != None %}
-                ₱{{ plan.suggested_budget }}
-            {% else %}
-                Not specified
+        <div class="form-actions">
+
+            {% if plan.status != 'cancelled' %}
+
+                <a href="{% url 'plan_suggestions' plan.id %}" class="btn">
+                    View Group Suggestions
+                </a>
+
+                <a href="{% url 'plan_voting' plan.id %}" class="btn">
+                    Group Voting
+                </a>
+
             {% endif %}
-        </p>
 
-        <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
-    </div>
+            <a href="{% url 'explore_plans' %}" class="btn btn-secondary">
+                Back to Explore Plans
+            </a>
 
-    <div class="actions">
-        <a href="{% url 'explore_plans' %}">Back to Explore Plans</a>
-    </div>
+        </div>
+
+    </section>
+
 </div>
+
 {% endblock %}

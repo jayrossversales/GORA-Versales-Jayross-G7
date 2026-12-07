@@ -1,41 +1,109 @@
 {% extends "base.html" %}
 
+{% block title %}Explore Plans | GORA{% endblock %}
+
 {% block content %}
-<div class="container">
+
+<div class="dashboard-welcome">
     <h1>Explore Plans</h1>
-    <p>Discover activities organized by other creators.</p>
-
-    {% if plans %}
-        <div class="plans-list">
-            {% for plan in plans %}
-                <div class="plan-card">
-                    <h2>
-                        <a href="{% url 'member_plan_detail' plan.id %}">
-                            {{ plan.title }}
-                        </a>
-                    </h2>
-                    <p>{{ plan.description|default:"No description provided." }}</p>
-
-                    <p><strong>Organizer:</strong> {{ plan.creator.username }}</p>
-                    <p><strong>Date:</strong> {{ plan.activity_date }}</p>
-                    <p><strong>Time:</strong> {{ plan.activity_time }}</p>
-                    <p><strong>Location:</strong> {{ plan.location|default:"Not specified" }}</p>
-
-                    {% if plan.suggested_budget != None %}
-                        <p>
-                            <strong>Suggested Budget:</strong>
-                            ₱{{ plan.suggested_budget }}
-                        </p>
-                    {% endif %}
-
-                    <p><strong>Status:</strong> {{ plan.get_status_display }}</p>
-                </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <p>No plans are available at the moment.</p>
-    {% endif %}
-
-    <a href="{% url 'member_dashboard' %}">Back to Dashboard</a>
+    <p>Discover activities organized by other creators and find your next group activity.</p>
 </div>
+
+{% if plans %}
+
+    <div class="plan-grid explore-plan-grid">
+
+        {% for plan in plans %}
+
+            <div class="plan-card explore-plan-card">
+
+                <div class="explore-plan-heading">
+                    <h3>{{ plan.title }}</h3>
+
+                    {% if plan.status == 'finalized' %}
+                        <span class="status-badge status-finalized">
+                            {{ plan.get_status_display }}
+                        </span>
+                    {% elif plan.status == 'completed' %}
+                        <span class="status-badge status-completed">
+                            {{ plan.get_status_display }}
+                        </span>
+                    {% elif plan.status == 'cancelled' %}
+                        <span class="status-badge status-cancelled">
+                            {{ plan.get_status_display }}
+                        </span>
+                    {% else %}
+                        <span class="status-badge">
+                            {{ plan.get_status_display }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <p class="plan-description">
+                    {{ plan.description|default:"No description provided." }}
+                </p>
+
+                <div class="explore-plan-meta">
+
+                    <p>
+                        <strong>Organizer</strong>
+                        <span>{{ plan.creator.username }}</span>
+                    </p>
+
+                    <p>
+                        <strong>Date</strong>
+                        <span>{{ plan.activity_date|date:"M d, Y" }}</span>
+                    </p>
+
+                    <p>
+                        <strong>Time</strong>
+                        <span>{{ plan.activity_time|time:"g:i A" }}</span>
+                    </p>
+
+                    <p>
+                        <strong>Location</strong>
+                        <span>{{ plan.location|default:"Not specified" }}</span>
+                    </p>
+
+                    <p>
+                        <strong>Suggested Budget</strong>
+                        <span>
+                            {% if plan.suggested_budget != None %}
+                                ₱{{ plan.suggested_budget|floatformat:2 }}
+                            {% else %}
+                                Not specified
+                            {% endif %}
+                        </span>
+                    </p>
+
+                </div>
+
+                <div class="plan-actions explore-plan-actions">
+                    <a href="{% url 'member_plan_detail' plan.id %}"
+                       class="btn">
+                        View Details
+                    </a>
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+{% else %}
+
+    <div class="empty-state">
+        <h2>No Plans Available</h2>
+        <p>There are currently no group activities to explore.</p>
+    </div>
+
+{% endif %}
+
+<div class="form-actions">
+    <a href="{% url 'member_dashboard' %}" class="btn btn-secondary">
+        Back to Dashboard
+    </a>
+</div>
+
 {% endblock %}
